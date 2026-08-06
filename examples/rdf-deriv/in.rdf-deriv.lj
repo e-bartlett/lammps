@@ -1,0 +1,65 @@
+# Temperature derivative of g(r) from energy fluctuations, Lennard-Jones fluid
+#
+# compute rdf/deriv emits g(r) and coord(r) exactly as compute rdf does, plus
+# their products with an energy supplied by the user.  Time-averaging those
+# columns gives <g(r)>, <g(r) E> and <E>, and
+#
+#     dg(r)/dbeta = <g(r)> <E> - <g(r) E>
+#     dg(r)/dT    = -1/(kB T^2) dg(r)/dbeta
+#
+# so the temperature dependence of the structure comes out of one simulation
+# rather than two at different temperatures.
+#
+# Native compute rdf is run alongside it here.  The g(r) and coord(r) columns
+# of the two files must agree exactly; that is the check that the extra
+# columns are weighting the right thing.
+
+units           lj
+atom_style      atomic
+
+lattice         fcc 0.8442
+region          box block 0 10 0 10 0 10
+create_box      1 box
+create_atoms    1 box
+mass            1 1.0
+
+pair_style      lj/cut 2.5
+pair_coeff      1 1 1.0 1.0 2.5
+
+neighbor        0.3 bin
+neigh_modify    every 20 delay 0 check no
+
+velocity        all create 1.2 87287 loop geom
+fix             1 all nvt temp 1.2 1.2 0.5
+
+thermo          100
+run             1000
+
+reset_timestep  0
+
+# The energy the structure is correlated against.  This is a constant-volume
+# run, so the total energy is the appropriate choice; it is supplied as an
+# equal-style variable because there is no compute that returns it directly.
+# For the configurational part alone, use compute pe and pass energy c_...
+variable        etot equal etotal
+
+compute         gofr all rdf 100
+compute         gofrd all rdf/deriv 100 energy v_etot
+
+# Both files are written on the same Nevery/Nrepeat/Nfreq.  <E> has to be
+# averaged over exactly the frames that produced <g(r)> and <g(r) E>: the
+# derivative is a small difference between two large and nearly equal
+# averages, so a mismatch in sampling leaves a residual larger than the
+# signal.  Averaging the global scalar of this same compute guarantees the
+# frames coincide.
+#
+# Nfreq is a fifth of the run rather than the whole of it, so the output
+# holds five independent blocks and the spread between them gives an
+# uncertainty on the derivative.  The covariance converges much more slowly
+# than g(r) itself, so this run is far too short for the derivative to be
+# converged -- it demonstrates the mechanics, not a physical result.
+fix             2 all ave/time 100 20 2000 c_gofr[*] file lj-rdf.dat mode vector
+fix             3 all ave/time 100 20 2000 c_gofrd[*] file lj-rdf-deriv.dat mode vector
+fix             4 all ave/time 100 20 2000 c_gofrd file lj-energy.dat
+
+run             10000
