@@ -17,8 +17,11 @@
 # temperature.
 #
 # Native compute rdf is run alongside it here.  The g(r) and coord(r) columns
-# of the two files must agree exactly; that is the check that the extra
-# column is weighting the right thing.
+# of the two files must agree in every block, to the precision the two fixes
+# print at; that is the check that the extra column is weighting the right
+# thing.  Note that this requires the two averages to cover the same frames:
+# fix rdf/deriv averages cumulatively, so the comparison fix ave/time needs
+# the ave running keyword, not its default per-window average.
 
 units           lj
 atom_style      atomic
@@ -63,7 +66,11 @@ compute         gofrd all rdf/deriv 100 energy v_etot
 # mechanics, not a physical result.
 fix             2 all rdf/deriv 100 2000 gofrd file lj-rdf-deriv.dat
 
-# Native compute rdf on the same trajectory, for comparison only.
-fix             3 all ave/time 100 20 2000 c_gofr[*] file lj-rdf.dat mode vector
+# Native compute rdf on the same trajectory, for comparison only.  ave running
+# makes this a cumulative average like the one fix rdf/deriv forms, so the two
+# files can be compared block by block; the wider format keeps the comparison
+# from being limited by the six digits %g would print.
+fix             3 all ave/time 100 20 2000 c_gofr[*] file lj-rdf.dat mode vector &
+                ave running format " %.15g"
 
 run             10000
