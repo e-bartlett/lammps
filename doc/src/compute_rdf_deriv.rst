@@ -85,8 +85,22 @@ script.
 
 Because :math:`\langle E \rangle` is not known until sampling is complete, and
 because the estimator is not linear in the averages, the subtraction above
-cannot be performed frame by frame.  It is done after the run, from the
-time-averaged columns.
+cannot be performed frame by frame.  :doc:`fix rdf/deriv <fix_rdf_deriv>`
+accumulates the columns of this compute and performs it, writing
+
+.. math::
+
+   g_H(r) = \langle g(r) E \rangle - \langle g(r) \rangle \langle E \rangle
+          = - \frac{\partial g(r)}{\partial \beta}
+
+directly, so that a run needs no post-processing.  That is the intended way to
+use this compute.  The columns may equally be handed to :doc:`fix ave/time
+<fix_ave_time>` and combined afterwards, but see the warning below about
+output precision.
+
+The estimator is that of :ref:`(Piskulich) <Piskulich2>`, whose Eq. (3) defines
+:math:`g_H(r)` as the radial distribution function weighted by the fluctuation
+:math:`\delta E = E - \langle E \rangle` of the energy.
 
 The *Nbin*, *itypeN*, *jtypeN*, and *cutoff* arguments have exactly the same
 meaning as for :doc:`compute rdf <compute_rdf>`, including the treatment of
@@ -166,7 +180,7 @@ schedule as the array columns.
    with the same *Nevery*, *Nrepeat*, and *Nfreq* settings as are used for the
    array, guarantees the frames coincide.
 
-A complete example, writing the three averages needed to assemble the
+A complete example, letting :doc:`fix rdf/deriv <fix_rdf_deriv>` assemble the
 derivative:
 
 .. code-block:: LAMMPS
@@ -174,13 +188,30 @@ derivative:
    variable etot equal etotal
    compute  rdfd all rdf/deriv 100 1 1 energy v_etot
 
-   fix 1 all ave/time 100 500 50000 c_rdfd[*] file rdf.dat mode vector
-   fix 2 all ave/time 100 500 50000 c_rdfd    file energy.dat
+   fix 1 all rdf/deriv 100 50000 rdfd file rdf.dat
+
+The same averages can instead be written separately and combined afterwards:
+
+.. code-block:: LAMMPS
+
+   fix 1 all ave/time 100 500 50000 c_rdfd[*] file rdf.dat    format " %.15g" mode vector
+   fix 2 all ave/time 100 500 50000 c_rdfd    file energy.dat format " %.15g"
+
+.. warning::
+
+   The *format* keywords above are not optional in practice.  The default
+   format of :doc:`fix ave/time <fix_ave_time>` is ``%g``, which writes six
+   significant digits.  :math:`\langle g(r) E \rangle` is of order
+   :math:`|E|`, while the covariance is smaller than that by many orders of
+   magnitude, so six digits can quantize away the entire signal -- the
+   subtraction then returns rounding noise rather than the derivative.
+   :doc:`fix rdf/deriv <fix_rdf_deriv>` does the subtraction in full double
+   precision before writing anything and is not exposed to this.
 
 Choosing *Nfreq* to be a fraction of the run length rather than the whole run
-produces several independent blocks, from whose spread an uncertainty on the
-derivative can be estimated.  This is worth doing; the covariance converges
-considerably more slowly than :math:`g(r)` itself.
+produces several blocks, from whose spread an uncertainty on the derivative
+can be estimated.  This is worth doing; the covariance converges considerably
+more slowly than :math:`g(r)` itself.
 
 The array values calculated by this compute are all "intensive", which is
 correct for the :math:`g(r)` and :math:`\mathrm{coord}(r)` columns.  The
@@ -213,11 +244,18 @@ derivative.
 Related commands
 """"""""""""""""
 
-:doc:`compute rdf <compute_rdf>`, :doc:`fix ave/time <fix_ave_time>`,
-:doc:`compute pe <compute_pe>`, :doc:`compute_modify <compute_modify>`
+:doc:`fix rdf/deriv <fix_rdf_deriv>`, :doc:`compute rdf <compute_rdf>`,
+:doc:`fix ave/time <fix_ave_time>`, :doc:`compute pe <compute_pe>`,
+:doc:`compute_modify <compute_modify>`
 
 Default
 """""""
 
 The keyword default is cutoff = 0.0 (use the pairwise force cutoff).  The
 *energy* keyword has no default and must be specified.
+
+----------
+
+.. _Piskulich2:
+
+**(Piskulich)** Piskulich and Thompson, J Chem Phys, 152, 011102 (2020).

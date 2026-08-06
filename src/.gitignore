@@ -1134,6 +1134,8 @@
 /fix_qmmm.h
 /fix_qtpie_reaxff.cpp
 /fix_qtpie_reaxff.h
+/fix_rdf_deriv.cpp
+/fix_rdf_deriv.h
 /fix_reaxff.cpp
 /fix_reaxff.h
 /fix_reaxff_bonds.cpp
