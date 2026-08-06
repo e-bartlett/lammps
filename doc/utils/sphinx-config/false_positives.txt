@@ -852,6 +852,7 @@ dereference
 dereferenced
 derekt
 Deresiewicz
+deriv
 Derjagin
 Derjaguin
 Derlet
@@ -1220,6 +1221,7 @@ excv
 exe
 executables
 eXpansion
+extensivity
 extep
 extractable
 extrema
@@ -3222,6 +3224,7 @@ pirani
 Pirker
 Pisarev
 Pishevar
+Piskulich
 Pitera
 pitorsion
 pixmap
@@ -3426,6 +3429,7 @@ quadrupole
 quadrupoles
 Qaisrani
 Quant
+quantize
 quantumness
 quartic
 quat
